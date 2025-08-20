@@ -1,0 +1,23 @@
+How It Works
+A process's absolute start time isn't stored directly in one place. We have to calculate it using two key pieces of information from the /proc filesystem.
+
+1. Process Start Time (Relative to Boot)
+The file /proc/[pid]/stat contains detailed status information about a process in a single line of text.
+
+The 22nd value in this file (called starttime) is the process's start time measured in clock ticks after the system booted up.
+
+To convert these "ticks" into seconds, we need to know how many ticks occur per second. The POSIX function sysconf(_SC_CLK_TCK) gives us this value.
+
+So, seconds_after_boot = starttime_ticks / ticks_per_second.
+
+2. System Boot Time
+Now that we know when the process started relative to boot, we just need to find out when the system itself booted.
+
+The file /proc/stat (not in a PID-specific directory) contains general kernel statistics.
+
+One of the lines in this file starts with btime followed by a number. This number is the system's boot time, conveniently already measured in seconds since the Unix epoch (Jan 1, 1970).
+
+The Final Calculation ⚙️
+The function combines these two pieces of information to get the final, absolute start time:
+
+Process Absolute Start Time = System Boot Time + Seconds After Boot
